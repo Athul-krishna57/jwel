@@ -6,12 +6,16 @@ import { listCart, updateCartItem, removeCartItem } from '../api/cart';
 import { useShop } from '../context/ShopContext';
 import { formatINR } from '../utils/formatCurrency';
 import { getProductVisual } from '../utils/categoryVisuals';
+import { applyCoupon, validateCouponRemote, getLastCoupon } from '../utils/coupons';
 
 export default function Cart() {
   const navigate = useNavigate();
   const { refreshCounts } = useShop();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [couponCode, setCouponCode] = useState('');
+  const [couponMessage, setCouponMessage] = useState('');
+  const [discountedTotal, setDiscountedTotal] = useState(null);
 
   useEffect(() => {
     listCart()
@@ -34,6 +38,20 @@ export default function Cart() {
   };
 
   const total = items.reduce((sum, item) => sum + parseFloat(item.subtotal), 0);
+
+  useEffect(() => {
+    if (couponCode) {
+      setDiscountedTotal(applyCoupon(couponCode, total));
+    }
+  }, [couponCode]);
+
+  const handleApplyCoupon = async () => {
+    const valid = validateCouponRemote(couponCode);
+    if (valid) {
+      setCouponMessage(`<b>${couponCode}</b> applied successfully!`);
+    }
+    setDiscountedTotal(applyCoupon(couponCode, total));
+  };
 
   return (
     <div style={{ background: '#0a0a0a', minHeight: '100vh', paddingTop: 80 }}>
@@ -108,9 +126,14 @@ export default function Cart() {
               <div style={{ display: 'flex', justifyContent: 'space-between', color: 'rgba(253,248,240,0.4)', fontSize: '0.8rem', marginBottom: 20 }}>
                 <span>Shipping</span><span>Free</span>
               </div>
+              <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
+                <input value={couponCode} onChange={e => setCouponCode(e.target.value)} placeholder="Coupon code" style={{ flex: 1, background: 'transparent', border: '1px solid rgba(201,168,76,0.25)', color: '#fdf8f0', padding: '8px 10px' }} />
+                <button onClick={handleApplyCoupon} className="btn-gold" style={{ padding: '8px 14px', border: 'none' }}>Apply</button>
+              </div>
+              {couponMessage && <p style={{ color: '#c9a84c', fontSize: '0.75rem', marginBottom: 12 }} dangerouslySetInnerHTML={{ __html: couponMessage }} />}
               <div style={{ borderTop: '1px solid rgba(201,168,76,0.15)', paddingTop: 16, display: 'flex', justifyContent: 'space-between', marginBottom: 24 }}>
                 <span style={{ color: '#fdf8f0', fontWeight: 600 }}>Total</span>
-                <span className="gold-gradient" style={{ fontSize: '1.1rem', fontWeight: 700 }}>{formatINR(total)}</span>
+                <span className="gold-gradient" style={{ fontSize: '1.1rem', fontWeight: 700 }}>{formatINR(discountedTotal || total)}</span>
               </div>
               <motion.button whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} onClick={() => navigate('/checkout')} className="btn-gold" style={{ width: '100%', padding: 14, fontSize: '0.72rem', borderRadius: 2, border: 'none' }}>
                 Proceed to Checkout
