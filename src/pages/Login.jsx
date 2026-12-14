@@ -23,6 +23,11 @@ export default function Login() {
     setLoading(true);
     try {
       await login(form.username, form.password);
+      const next = new URLSearchParams(location.search).get('next');
+      if (next) {
+        window.location.href = next;
+        return;
+      }
       navigate(location.state?.from?.pathname || '/', { replace: true });
     } catch (err) {
       setError(err.message || 'Login failed. Please check your credentials.');

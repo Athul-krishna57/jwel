@@ -10,6 +10,8 @@ import { useAuth } from '../context/AuthContext';
 import { useShop } from '../context/ShopContext';
 import { formatINR } from '../utils/formatCurrency';
 import { getProductVisual } from '../utils/categoryVisuals';
+import { formatReview, buildShareLink } from '../utils/formatReview';
+import { getToken } from '../api/client';
 
 export default function ProductDetails() {
   const { id } = useParams();
@@ -23,7 +25,9 @@ export default function ProductDetails() {
   const [wishlistId, setWishlistId] = useState(null);
   const [quantity, setQuantity] = useState(1);
   const [addedMessage, setAddedMessage] = useState('');
-  const [reviewForm, setReviewForm] = useState({ rating: 5, comment: '' });
+  const presetRating = new URLSearchParams(location.search).get('rating');
+  const [reviewForm, setReviewForm] = useState({ rating: presetRating ? Number(presetRating) : 5, comment: '' });
+  const [shareCopied, setShareCopied] = useState(false);
   const [reviewError, setReviewError] = useState('');
   const [submittingReview, setSubmittingReview] = useState(false);
 
@@ -84,6 +88,13 @@ export default function ProductDetails() {
     }
   };
 
+  const handleShare = async () => {
+    const link = buildShareLink(product.id, getToken());
+    await navigator.clipboard.writeText(link);
+    setShareCopied(true);
+    setTimeout(() => setShareCopied(false), 2000);
+  };
+
   if (!product) {
     return <div style={{ background: '#0a0a0a', minHeight: '100vh', paddingTop: 80 }} />;
   }
@@ -141,6 +152,9 @@ export default function ProductDetails() {
               </motion.button>
             </div>
             {addedMessage && <p style={{ color: '#e8c97a', fontSize: '0.78rem' }}>{addedMessage}</p>}
+            <button onClick={handleShare} style={{ background: 'none', border: 'none', color: 'rgba(201,168,76,0.7)', fontSize: '0.7rem', letterSpacing: '0.15em', textTransform: 'uppercase', padding: 0, marginTop: 8, cursor: 'pointer' }}>
+              {shareCopied ? 'Link copied!' : 'Share this piece'}
+            </button>
           </motion.div>
         </div>
 
@@ -186,7 +200,7 @@ export default function ProductDetails() {
                       <Star key={j} size={12} style={{ color: '#c9a84c', fill: j < review.rating ? '#c9a84c' : 'none' }} />
                     ))}
                   </div>
-                  {review.comment && <p style={{ color: 'rgba(253,248,240,0.6)', fontSize: '0.85rem', lineHeight: 1.7, marginBottom: 10 }}>{review.comment}</p>}
+                  {review.comment && <p style={{ color: 'rgba(253,248,240,0.6)', fontSize: '0.85rem', lineHeight: 1.7, marginBottom: 10 }} dangerouslySetInnerHTML={{ __html: formatReview(review.comment) }} />}
                   <p style={{ color: 'rgba(201,168,76,0.6)', fontSize: '0.7rem', letterSpacing: '0.08em' }}>{review.username}</p>
                 </div>
               ))}
